@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activity: Forming your Tribe</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carga de la fuente Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Aplicamos la fuente Inter como la fuente por defecto */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <!-- Contenedor Principal de la Tarjeta -->
+    <div class="bg-white w-full max-w-md p-6 md:p-8 rounded-2xl shadow-xl">
+        
+        <!-- Encabezado con el Logo -->
+        <header class="text-center mb-6">
+            <img id="logo" 
+                 src="https://fr.zone-secure.net/149562/1176467.png" 
+                 alt="Logo de la Institución" 
+                 class="mx-auto h-20 w-auto"
+                 onerror="this.onerror=null;this.src='https://placehold.co/200x80/e2e8f0/64748b?text=Logo';this.classList.add('opacity-50');">
+        </header>
+
+        <!-- Pantalla de Inicio (Visible por defecto) -->
+        <div id="screen-start">
+            <h1 class="text-2xl font-bold text-center text-gray-800 mb-2">Forming your Tribe</h1>
+            <p class="text-gray-600 text-center mb-8">A reflection activity for students.</p>
+            <button id="start-button" class="w-full bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200">
+                Start
+            </button>
+        </div>
+
+        <!-- Pantalla de Preguntas (Oculta por defecto) -->
+        <div id="screen-question" class="hidden">
+            <p id="progress-text" class="text-sm text-center text-gray-500 mb-4">Question 1 of 4</p>
+            
+            <!-- Contenedor de la Pregunta -->
+            <div class="bg-gray-50 border border-gray-200 rounded-lg p-6 min-h-[180px] flex items-center justify-center mb-8">
+                <p id="question-text" class="text-xl font-semibold text-center text-gray-900"></p>
+            </div>
+            
+            <button id="next-button" class="w-full bg-blue-600 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200">
+                Next
+            </button>
+        </div>
+
+        <!-- Pantalla Final / Resumen (Oculta por defecto) -->
+        <div id="screen-end" class="hidden">
+            <h1 class="text-2xl font-bold text-center text-gray-800 mb-4 hidden">¡Reflexión Completa!</h1> <!-- Ocultado, pero mantenido por si se quiere re-agregar. Para eliminarlo completamente, borra esta línea. -->
+            <p class="text-gray-600 text-center mb-6">These were the questions you explored:</p>
+            
+            <!-- Lista de Resumen -->
+            <ul id="summary-list" class="list-disc list-inside space-y-3 text-gray-700 bg-gray-50 p-4 rounded-lg">
+                <!-- Las preguntas se insertarán aquí con JS -->
+            </ul>
+
+            <button id="restart-button" class="w-full bg-gray-600 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-all duration-200 mt-8">
+                Restart
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Question Definitions ---
+            const originalQuestions = [
+                "Who are you doing this for?",
+                "Who will help you, and whom will you help?",
+                "Who inspires you, and whom do you hope to inspire?",
+                "Who supports you, and whom will you support?"
+            ];
+
+            let shuffledQuestions = [];
+            let currentQuestionIndex = 0;
+
+            // --- DOM References ---
+            const screenStart = document.getElementById('screen-start');
+            const screenQuestion = document.getElementById('screen-question');
+            const screenEnd = document.getElementById('screen-end');
+
+            const startButton = document.getElementById('start-button');
+            const nextButton = document.getElementById('next-button');
+            const restartButton = document.getElementById('restart-button');
+
+            const progressText = document.getElementById('progress-text');
+            const questionText = document.getElementById('question-text');
+            const summaryList = document.getElementById('summary-list');
+            const logo = document.getElementById('logo');
+
+            // --- Logo Fallback ---
+            logo.onerror = function() {
+                this.onerror = null;
+                this.src = 'https://placehold.co/200x80/e2e8f0/64748b?text=Logo';
+                this.classList.add('opacity-50');
+                console.warn('Could not load original logo. Displaying placeholder.');
+            };
+
+            // --- Application Logic ---
+
+            /**
+             * Shows a specific screen and hides the others.
+             * @param {string} screenId ('start', 'question', 'end')
+             */
+            function showScreen(screenId) {
+                screenStart.classList.add('hidden');
+                screenQuestion.classList.add('hidden');
+                screenEnd.classList.add('hidden');
+
+                if (screenId === 'start') {
+                    screenStart.classList.remove('hidden');
+                } else if (screenId === 'question') {
+                    screenQuestion.classList.remove('hidden');
+                } else if (screenId === 'end') {
+                    screenEnd.classList.remove('hidden');
+                }
+            }
+
+            /**
+             * Fisher-Yates algorithm to shuffle (randomize) an array.
+             * @param {Array} array The array to shuffle.
+             * @returns {Array} A new shuffled array.
+             */
+            function shuffleArray(array) {
+                let newArray = [...array]; // Copy the array to avoid modifying the original
+                for (let i = newArray.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+                }
+                return newArray;
+            }
+
+            /**
+             * Displays the current question on the screen.
+             * @param {number} index The index of the question to display.
+             */
+            function displayQuestion(index) {
+                questionText.textContent = shuffledQuestions[index];
+                progressText.textContent = `Question ${index + 1} of ${shuffledQuestions.length}`;
+            }
+
+            /**
+             * Starts the activity: shuffles questions and shows the first one.
+             */
+            function startGame() {
+                shuffledQuestions = shuffleArray(originalQuestions);
+                currentQuestionIndex = 0;
+                displayQuestion(currentQuestionIndex);
+                showScreen('question');
+            }
+
+            /**
+             * Advances to the next question or finishes the activity.
+             */
+            function nextQuestion() {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < shuffledQuestions.length) {
+                    displayQuestion(currentQuestionIndex);
+                } else {
+                    // End of questions
+                    showEndScreen();
+                }
+            }
+
+            /**
+             * Shows the final screen and generates the summary list.
+             */
+            function showEndScreen() {
+                // Clear previous list (if restarting)
+                summaryList.innerHTML = ''; 
+                
+                shuffledQuestions.forEach(question => {
+                    const li = document.createElement('li');
+                    li.textContent = question;
+                    summaryList.appendChild(li);
+                });
+
+                showScreen('end');
+            }
+
+            /**
+             * Resets the activity by returning to the start screen.
+             */
+            function restartGame() {
+                showScreen('start');
+            }
+
+            // --- Event Listeners ---
+            startButton.addEventListener('click', startGame);
+            nextButton.addEventListener('click', nextQuestion);
+            restartButton.addEventListener('click', restartGame);
+
+            // --- Initial State ---
+            // (The start screen is already visible by default)
+        });
+    </script>
+</body>
+</html>
